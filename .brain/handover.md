@@ -1,30 +1,33 @@
 # 📋 HANDOVER DOCUMENT: Drugs Maker
 
-**Thời gian lưu:** 18/08/2026 19:31 ICT  
-**Trạng thái dự án:** Sẵn sàng & Ổn định (All 40 tests passed)
+**Thời gian lưu:** 2026-12-07 20:30 ICT  
+**Trạng thái dự án:** Plan `261207-2000-excel-all-borders-and-jpg-export` — All Phases (01–04) Completed & Verified (`test/excel_all_borders_and_jpg_e2e_test.dart`: 4/4 passed)
 
 ---
 
 ## 📍 Nội dung đã thực hiện trong phiên làm việc:
-- **Tạo nền tảng Android**: Khởi tạo thư mục `android/`, cấp quyền `INTERNET`, cấu hình ký số Release Signing với keystore `skul9x.jks` và alias `key0`.
-- **Nâng cấp Responsive UI**:
-  - Tự động nhận diện thiết bị (`LayoutBuilder`, breakpoint `768px`).
-  - Giao diện Mobile Android: Thanh chuyển đổi Tab (**Nhập liệu** ↔ **Bảng thuốc**), bảng thuốc hỗ trợ vuốt ngang (`minWidth: 560px`) xem trọn vẹn mọi cột.
-  - Giao diện Desktop: Giữ nguyên 100% bố cục 2 cột song song.
-- **Tương thích Gradle & CI/CD**:
-  - Khắc phục `compileSdk = 36` cho toàn bộ subprojects / plugins.
-  - Cập nhật GitHub Actions `.github/workflows/release.yml` build đồng thời **Windows (`.exe`)**, **Linux (`.deb`)**, và **Android (`.apk`)** trong cùng 1 bản Release.
-- **Kiểm thử**: Viết thêm `test/responsive_ui_test.dart`, 40/40 tests đều vượt qua thành công.
+- **Phase 04 (`dashboard_page.dart`, `dashboard_export_flow_test.dart`, `excel_all_borders_and_jpg_e2e_test.dart`):**
+  - Thêm `final TableImageService? tableImageService;` vào `DashboardPage` và khởi tạo `_tableImageService = widget.tableImageService ?? TableImageService();` trong `initState()`.
+  - Cập nhật `DashboardPage._exportToExcel()`: giữ nguyên guard `_items.isEmpty` (`'No items to export'`), encode `.xlsx` qua `_excelService.encodeExcel(_items)`, render `.jpg` qua `await _tableImageService.encodeTableToJpg(_items)`, lưu cả hai qua `_dialogService.saveExcelAndImage(...)`, và hiển thị `'Export cancelled'` / `'Exported Excel & JPG image successfully!'` / `'Export failed: ...'` với guard `if (mounted)`.
+  - Cập nhật `test/dashboard_export_flow_test.dart` cho luồng dual export (`lastSavedBytes`, `lastSavedImageBytes`, All Borders + decodable JPG, toast `'Exported Excel & JPG image successfully!'`).
+  - Tạo `test/excel_all_borders_and_jpg_e2e_test.dart` kiểm thử E2E đầy đủ:
+    1. Android SAF + MediaStore `MethodChannel` (`com.skul9x.drugs_maker/media_store`) với `LongChau/123.html` & `LongChau/456-aug.html` (bao gồm cộng dồn số lượng trùng).
+    2. Desktop single-dialog dual disk write (`bill_out.xlsx` + `bill_out.jpg`) + round-trip `importExcel`.
+    3. `DashboardPage` widget E2E trên Desktop (`1280x800`) và Mobile (`390x800`, export trực tiếp từ tab `Input` khi tab bảng chưa mount).
+- **Kiểm chứng:**
+  - `flutter analyze lib/views/dashboard_page.dart test/dashboard_export_flow_test.dart test/excel_all_borders_and_jpg_e2e_test.dart`: 0 errors, 0 warnings (chỉ có 3 `info` về `package:flutter/material.dart` deprecated trên Flutter 3.47+).
+  - `flutter test test/excel_all_borders_and_jpg_e2e_test.dart`: 4/4 passed.
+  - Đã đánh dấu `plans/261207-2000-excel-all-borders-and-jpg-export/phase-04-dashboard-integration-and-e2e-verification.md` là `Completed`.
 
 ---
 
 ## 📁 Files quan trọng:
-- `lib/views/dashboard_page.dart`: Giao diện chính đa nền tảng.
-- `android/app/build.gradle.kts` & `android/build.gradle.kts`: Cấu hình build Android & signing.
-- `.github/workflows/release.yml`: Quy trình CI/CD đa nền tảng.
-- `.brain/brain.json` & `.brain/session.json`: Bộ nhớ kiến thức vĩnh viễn của dự án.
+- `lib/views/dashboard_page.dart`
+- `test/dashboard_export_flow_test.dart`
+- `test/excel_all_borders_and_jpg_e2e_test.dart`
+- `plans/261207-2000-excel-all-borders-and-jpg-export/phase-04-dashboard-integration-and-e2e-verification.md`
 
 ---
 
-## 💡 Để tiếp tục phiên làm việc sau:
-Gõ lệnh `/recap` để khôi phục toàn bộ ngữ cảnh.
+## ⏭️ Việc cần làm tiếp theo:
+1. Chạy full test suite (`flutter test`) hoặc smoke test thủ công trên thiết bị Android thật (export -> 1 SAF dialog lưu `.xlsx` All Borders + `.jpg` tự động vào Gallery `Pictures/DrugsMaker`).

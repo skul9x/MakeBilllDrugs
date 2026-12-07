@@ -9,6 +9,7 @@ import '../services/dialog_service.dart';
 import '../services/dialog_service_impl.dart';
 import '../services/drug_parser.dart';
 import '../services/excel_service.dart';
+import '../services/table_image_service.dart';
 import 'widgets/glass_card.dart';
 import 'widgets/quantity_selector.dart';
 import 'widgets/toast_overlay.dart';
@@ -27,8 +28,14 @@ enum MobileViewTab { input, table }
 class DashboardPage extends StatefulWidget {
   final DialogService? dialogService;
   final DrugParser? drugParser;
+  final TableImageService? tableImageService;
 
-  const DashboardPage({super.key, this.dialogService, this.drugParser});
+  const DashboardPage({
+    super.key,
+    this.dialogService,
+    this.drugParser,
+    this.tableImageService,
+  });
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -37,6 +44,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late final DialogService _dialogService;
   late final DrugParser _drugParser;
+  late final TableImageService _tableImageService;
   final ExcelService _excelService = ExcelService();
 
   final TextEditingController _urlController = TextEditingController();
@@ -60,6 +68,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _dialogService = widget.dialogService ?? DialogServiceImpl();
     _drugParser = widget.drugParser ?? DrugParser();
+    _tableImageService = widget.tableImageService ?? TableImageService();
   }
 
   @override
@@ -455,17 +464,26 @@ class _DashboardPageState extends State<DashboardPage> {
     }
 
     try {
-      final path = await _dialogService.selectSavePath();
-      if (path == null) {
+      final excelBytes = _excelService.encodeExcel(_items);
+      final imageBytes = await _tableImageService.encodeTableToJpg(_items);
+      final result = await _dialogService.saveExcelAndImage(
+        excelBytes: excelBytes,
+        imageBytes: imageBytes,
+        excelFileName: 'Danh_sach_thuoc.xlsx',
+      );
+      if (result == null) {
         if (mounted) {
           ToastOverlay.show(context, 'Export cancelled', type: ToastType.warning);
         }
         return;
       }
 
-      await _excelService.generateExcel(_items, path);
       if (mounted) {
-        ToastOverlay.show(context, 'Exported to Excel successfully!', type: ToastType.success);
+        ToastOverlay.show(
+          context,
+          'Exported Excel & JPG image successfully!',
+          type: ToastType.success,
+        );
       }
     } catch (e) {
       if (mounted) {

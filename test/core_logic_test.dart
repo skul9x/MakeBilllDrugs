@@ -106,11 +106,16 @@ void main() {
       // Ensure test directory exists
       Directory('test').createSync(recursive: true);
 
-      // Delete old test output if exists
+      // Delete old test output if exists and clean up after test
       final outFile = File(outputPath);
       if (outFile.existsSync()) {
         outFile.deleteSync();
       }
+      addTearDown(() {
+        if (outFile.existsSync()) {
+          outFile.deleteSync();
+        }
+      });
 
       await excelService.generateExcel(items, outputPath);
       expect(outFile.existsSync(), isTrue);
@@ -120,13 +125,13 @@ void main() {
 
       expect(importedItems[0].stt, equals(1));
       expect(importedItems[0].name, equals('Ibuprofen'));
-      expect(importedItems[0].brand, equals('Mekophar'));
+      expect(importedItems[0].brand, equals(''));
       expect(importedItems[0].quyCach, equals('Chai 100 viên'));
       expect(importedItems[0].quantity, equals(10));
 
       expect(importedItems[1].stt, equals(2));
       expect(importedItems[1].name, equals('Paracetamol'));
-      expect(importedItems[1].brand, equals('An Thiên'));
+      expect(importedItems[1].brand, equals(''));
       expect(importedItems[1].quyCach, equals('Hộp 10 vỉ x 10 viên'));
       expect(importedItems[1].quantity, equals(5));
     });

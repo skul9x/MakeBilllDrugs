@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drugs_maker/models/drug_item.dart';
 import 'package:drugs_maker/services/drug_parser.dart';
@@ -25,6 +26,11 @@ void main() {
 ''';
 
     final mockFile = File('test/mock_drug.html');
+    addTearDown(() async {
+      if (await mockFile.exists()) {
+        await mockFile.delete();
+      }
+    });
     await mockFile.writeAsString(mockHtmlContent);
 
     // 2. Parse the local mock HTML file using DrugParser
@@ -44,20 +50,41 @@ void main() {
     final excelService = ExcelService();
     final outputPath = 'test_output.xlsx';
 
-    // Delete existing output if any
+    // Delete existing output if any and clean up after test
     final outputFile = File(outputPath);
     if (await outputFile.exists()) {
       await outputFile.delete();
     }
+    addTearDown(() async {
+      if (await outputFile.exists()) {
+        await outputFile.delete();
+      }
+    });
 
     await excelService.generateExcel([item], outputPath);
 
-    // 5. Assert that the file is created successfully
+    // 5. Assert that the file is created successfully with 4-column schema
     expect(await outputFile.exists(), isTrue);
+    final bytes = await outputFile.readAsBytes();
+    final decoded = Excel.decodeBytes(bytes);
+    expect(decoded.tables.containsKey('Sheet1'), isTrue);
 
-    // Clean up mock HTML file
-    if (await mockFile.exists()) {
-      await mockFile.delete();
+    final sheet = decoded.tables['Sheet1']!;
+    expect(sheet.maxColumns, equals(4));
+
+    const expectedHeaders = ['STT', 'Tên thuốc', 'Quy cách', 'Số lượng'];
+    for (int i = 0; i < expectedHeaders.length; i++) {
+      final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0));
+      expect((cell.value as TextCellValue).value.text, equals(expectedHeaders[i]));
+    }
+
+    for (final row in sheet.rows) {
+      for (final cell in row) {
+        final val = cell?.value;
+        if (val is TextCellValue) {
+          expect(val.value.text, isNot(contains('Thương hiệu')));
+        }
+      }
     }
   });
 }

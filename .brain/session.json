@@ -1,46 +1,63 @@
 {
-  "updated_at": "2026-08-18T19:31:00Z",
+  "updated_at": "2026-12-07T20:30:00+07:00",
   "working_on": {
-    "feature": "Android Platform Support & Responsive UI",
-    "task": "Automated Multi-Platform Release & Mobile UX",
+    "feature": "Excel All Borders Styling & Companion JPG Table Image Export",
+    "task": "Phase 04: DashboardPage Dual Export Integration & Full E2E Verification",
     "status": "completed",
     "files": [
       "lib/views/dashboard_page.dart",
-      "android/app/build.gradle.kts",
-      "android/build.gradle.kts",
-      "android/app/src/main/AndroidManifest.xml",
-      ".github/workflows/release.yml",
-      "test/responsive_ui_test.dart"
+      "test/dashboard_export_flow_test.dart",
+      "test/excel_all_borders_and_jpg_e2e_test.dart",
+      "plans/261207-2000-excel-all-borders-and-jpg-export/phase-04-dashboard-integration-and-e2e-verification.md"
     ],
     "blockers": [],
-    "notes": "CI/CD now automatically builds Windows .exe, Linux .deb, and Android signed .apk simultaneously."
+    "notes": "Wired optional TableImageService DI and dual Excel + JPG export into DashboardPage._exportToExcel() via DialogService.saveExcelAndImage, updated test/dashboard_export_flow_test.dart for dual export assertions, and created test/excel_all_borders_and_jpg_e2e_test.dart covering Android SAF+MediaStore, Desktop single-dialog dual disk write, and Desktop/Mobile DashboardPage widget E2E. Verified with flutter analyze (0 errors, 0 warnings) and flutter test test/excel_all_borders_and_jpg_e2e_test.dart (4/4 passed). Marked Phase 04 Completed."
   },
   "recent_changes": [
     {
-      "timestamp": "2026-08-18T19:15:00Z",
+      "timestamp": "2026-12-07T20:30:00+07:00",
       "type": "feature",
-      "description": "Implemented Responsive UI for Mobile & Desktop with LayoutBuilder and horizontal scrolling table.",
-      "files": ["lib/views/dashboard_page.dart", "test/responsive_ui_test.dart"]
+      "description": "Implemented Phase 04 DashboardPage dual export integration and full E2E verification; verified with test/excel_all_borders_and_jpg_e2e_test.dart (4/4 passed).",
+      "files": [
+        "lib/views/dashboard_page.dart",
+        "test/dashboard_export_flow_test.dart",
+        "test/excel_all_borders_and_jpg_e2e_test.dart",
+        "plans/261207-2000-excel-all-borders-and-jpg-export/phase-04-dashboard-integration-and-e2e-verification.md"
+      ]
     },
     {
-      "timestamp": "2026-08-18T19:25:00Z",
-      "type": "bugfix",
-      "description": "Configured subprojects compileSdk 36 before evaluationDependsOn and fixed storeFile path in release.yml.",
-      "files": ["android/build.gradle.kts", ".github/workflows/release.yml"]
+      "timestamp": "2026-12-07T20:23:00+07:00",
+      "type": "feature",
+      "description": "Implemented Phase 03 Cross-Platform Dual-File Save & Android MediaStore Channel; verified with test/dual_export_dialog_service_test.dart (7/7 passed).",
+      "files": [
+        "lib/services/dialog_service.dart",
+        "lib/services/dialog_service_impl.dart",
+        "lib/services/mock_dialog_service.dart",
+        "android/app/src/main/kotlin/com/skul9x/drugs_maker/MainActivity.kt",
+        "test/dual_export_dialog_service_test.dart",
+        "plans/261207-2000-excel-all-borders-and-jpg-export/phase-03-cross-platform-dual-file-save-and-mediastore.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-07T20:25:00+07:00",
+      "type": "feature",
+      "description": "Implemented Phase 02 TableImageService offscreen 4-column JPG renderer using dart:ui and package:image ^4.3.0; verified with test/table_image_service_test.dart (4/4 passed).",
+      "files": [
+        "pubspec.yaml",
+        "lib/services/table_image_service.dart",
+        "test/table_image_service_test.dart",
+        "plans/261207-2000-excel-all-borders-and-jpg-export/phase-02-table-image-jpg-renderer.md"
+      ]
     }
   ],
   "decisions_made": [
     {
-      "decision": "Use LayoutBuilder with 768px breakpoint for Mobile/Desktop adaptive UI",
-      "reason": "Allows desktop users to keep full 2-column view while mobile phone users get comfortable tab-based navigation."
+      "decision": "Inject optional TableImageService? into DashboardPage and call saveExcelAndImage in _exportToExcel() with mounted guards",
+      "reason": "Enables unit/widget testing with real or mocked image rendering while preserving default TableImageService() in production and avoiding BuildContext use across async gaps."
     },
     {
-      "decision": "Wrap mobile table in SingleChildScrollView with minWidth 560px",
-      "reason": "Prevents cramped columns and text wrapping on narrow phone portrait screens."
-    },
-    {
-      "decision": "Release signing via GitHub Secrets ANDROID_KEYSTORE_BASE64",
-      "reason": "Keeps private keystores out of git while automating release APK signing."
+      "decision": "Use tester.runAsync + tester.pump loop with GoogleFonts.config.allowRuntimeFetching = false inside runZonedGuarded for widget E2E tests",
+      "reason": "Allows dart:ui Picture.toImage / Image.toByteData and compute() isolate JPEG encoding to complete inside testWidgets FakeAsync without failing on unbundled GoogleFonts asset lookups."
     }
   ],
   "pending_tasks": []

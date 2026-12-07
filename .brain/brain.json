@@ -2,7 +2,7 @@
   "meta": {
     "schema_version": "1.1.0",
     "awf_version": "4.0.2",
-    "updated_at": "2026-08-18T19:31:00Z"
+    "updated_at": "2026-12-07T20:30:00+07:00"
   },
   "project": {
     "name": "Drugs Maker",
@@ -17,9 +17,10 @@
       "http": "^1.2.0 (Web scraping & HTTP requests)",
       "html": "^0.15.4 (DOM parsing & selectors)",
       "excel": "^4.0.6 (Excel XLSX generation & reading)",
-      "file_picker": "^8.0.0 (Native file dialogs)",
+      "file_picker": "^8.0.0 (resolved 8.3.7 - Native file dialogs & Android SAF bytes saving)",
       "google_fonts": "^6.2.0 (Outfit & Inter fonts)",
-      "flutter_spinkit": "^5.2.2 (Loading indicators)"
+      "flutter_spinkit": "^5.2.2 (Loading indicators)",
+      "image": "^4.3.0 (Pure-Dart RGBA-to-JPG offscreen encoding)"
     },
     "ci_cd": "GitHub Actions (Parallel Windows .exe, Linux .deb, Android signed .apk)"
   },
@@ -28,7 +29,7 @@
     "layers": {
       "core": "Theme, Glassmorphism colors, font definitions",
       "models": "DrugInfo (raw parsed info), DrugItem (state item with STT & quantity)",
-      "services": "DrugParser, ExcelService, DialogService / DialogServiceImpl",
+      "services": "DrugParser, ExcelService, TableImageService, DialogService / DialogServiceImpl / MockDialogService",
       "views": "DashboardPage (Responsive UI for Mobile & Desktop)",
       "widgets": "GlassCard, QuantitySelector, ToastOverlay"
     }
@@ -48,7 +49,11 @@
     },
     {
       "name": "Excel Import & Export",
-      "description": "Standardized styled .xlsx generation and state restoration via Excel file picker."
+      "description": "Standardized styled 4-column .xlsx generation (STT, Tên thuốc, Quy cách, Số lượng) with uniform thin black All Borders (#FF000000) via pure bytes-first ExcelService.encodeExcel, backward-compatible 4-col/5-col import via importExcelBytes, and cross-platform dual export wired into DashboardPage._exportToExcel() via TableImageService + DialogService.saveExcelAndImage (Android SAF + MediaStore Pictures/DrugsMaker + Desktop sibling .jpg disk write)."
+    },
+    {
+      "name": "Table Image JPG Renderer",
+      "description": "Headless offscreen 4-column drug table JPG renderer (TableImageService.encodeTableToJpg) using dart:ui PictureRecorder + Canvas + TextPainter with uniform 1px black All Borders, #E2E8F0 header fill, dynamic column widths & word-wrap row heights, 8192px GPU texture cap, and background isolate JPEG encoding via package:image."
     },
     {
       "name": "Automated Multi-Platform Release",
@@ -59,11 +64,16 @@
     "conventions": [
       "Use LayoutBuilder for responsive breakpoints (kMobileBreakpoint: 768)",
       "Android compileSdk set to 36 for file_picker and AndroidX compatibility",
-      "Release signing uses skul9x.jks with GitHub Secrets"
+      "Release signing uses skul9x.jks with GitHub Secrets",
+      "DashboardPage accepts optional dialogService, drugParser, and tableImageService constructor parameters for clean widget test dependency injection"
     ],
     "gotchas": [
       "Android subprojects compileSdk must be configured in root build.gradle.kts before evaluationDependsOn(':app')",
-      "storeFile in android/key.properties is evaluated relative to android/app/ directory"
+      "storeFile in android/key.properties is evaluated relative to android/app/ directory",
+      "In file_picker v8.x on Android/iOS, FilePicker.platform.saveFile requires non-null bytes and writes via SAF directly; never call dart:io File(result).writeAsBytes on content:// URIs",
+      "In excel ^4.0.6, Excel.decodeBytes restores borders, fontFamily, fontSize, isBold, and backgroundColor, but does not restore CellStyle.horizontalAlignment (defaults to HorizontalAlign.Left on decode)",
+      "In TableImageService, always dispose ui.Picture, ui.Image, and TextPainter instances in finally blocks, and use return await compute(...) inside try/finally to avoid unawaited_return_in_try_block warnings",
+      "In testWidgets using real TableImageService.encodeTableToJpg (dart:ui Image.toByteData + compute), pump in a loop with tester.runAsync(() => Future.delayed(...)) + tester.pump(), and set GoogleFonts.config.allowRuntimeFetching = false inside runZonedGuarded to prevent unbundled asset font exceptions"
     ]
   }
 }

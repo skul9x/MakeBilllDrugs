@@ -26,11 +26,16 @@ void main() {
     final excelService = ExcelService();
     final outputPath = 'manual_test_output.xlsx';
 
-    // Delete existing output if any
+    // Delete existing output if any and clean up after test
     final outputFile = File(outputPath);
     if (await outputFile.exists()) {
       await outputFile.delete();
     }
+    addTearDown(() async {
+      if (await outputFile.exists()) {
+        await outputFile.delete();
+      }
+    });
 
     // 2. Export the manual items to Excel
     await excelService.generateExcel(manualItems, outputPath);
@@ -41,12 +46,12 @@ void main() {
     // 3. Import the generated Excel file back
     final importedItems = await excelService.importExcel(outputPath);
 
-    // 4. Verify that the imported items match the manual items exactly (lossless cycle)
+    // 4. Verify that the imported items match the manual items (brand is empty in 4-col export)
     expect(importedItems.length, equals(manualItems.length));
     for (int i = 0; i < manualItems.length; i++) {
       expect(importedItems[i].stt, equals(manualItems[i].stt));
       expect(importedItems[i].name, equals(manualItems[i].name));
-      expect(importedItems[i].brand, equals(manualItems[i].brand));
+      expect(importedItems[i].brand, equals(''));
       expect(importedItems[i].quyCach, equals(manualItems[i].quyCach));
       expect(importedItems[i].quantity, equals(manualItems[i].quantity));
     }
